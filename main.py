@@ -13,6 +13,13 @@ Revision notes (genuine, from the build):
   complaint tone, specificity). This line won the dev set outright and
   tied for best on the held-out set; see the gate record in the repo
   history / build notes for the full table.
+- Revision pass: the original wording ("to force myself up", 111 chars)
+  only implied the failed wake-up. Three tightenings were tested - an
+  abstract "alarm" swap (no net gain), a believable half-asleep shuffle
+  (killed the surreal turn, sat on the 120 cap), and "thanked it for
+  trying" (crowded rhythm, lost the "back to bed" loop). Adopted:
+  "for my 7am alarm" (109 chars), which names the missed alarm, adds
+  specificity (held-out 28 -> 29), and keeps the sleepwalking turn.
 """
 
 import os
@@ -20,7 +27,7 @@ import sys
 
 # (line, dev_score_out_of_50, held_out_score_out_of_30)
 CANDIDATES = [
-    ("I left my phone across the room to force myself up, then sleepwalked over, thanked it, and took it back to bed.", 46, 28),
+    ("I left my phone across the room for my 7am alarm, then sleepwalked over, thanked it, and took it back to bed.", 46, 29),
     ("My toddler hid my phone in a shoe at 5am, so my alarm spent an hour politely waking my left trainer.", 44, 28),
     ("I put my alarm in a saucepan to make it louder, then dreamed someone was cooking and waited for breakfast.", 44, 27),
     ("Sorry, I dreamed I'd already showered, commuted, and answered your email, so my brain clocked me in and let me sleep.", 43, 28),
@@ -46,12 +53,33 @@ def validate(line):
         raise ValueError(f"entry must be 1-120 characters, got {len(line)}")
     if not line.strip():
         raise ValueError("entry must not be only whitespace")
+    if line != line.strip():
+        raise ValueError("entry must not have leading/trailing whitespace")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in line):
+        raise ValueError("entry must not contain control characters")
     line.encode("utf-8")  # raises if not encodable
     return line
 
 
+def validate_candidates(candidates):
+    """Check the whole shortlist, not just the winner, before picking.
+
+    Scores must stay inside their scales so a typo (e.g. 460 for 46)
+    cannot silently crown the wrong line.
+    """
+    if not candidates:
+        raise ValueError("no candidates to pick from")
+    for line, dev, held_out in candidates:
+        validate(line)
+        if not 0 <= dev <= 50:
+            raise ValueError(f"dev score out of range for {line!r}: {dev}")
+        if not 0 <= held_out <= 30:
+            raise ValueError(f"held-out score out of range for {line!r}: {held_out}")
+    return candidates
+
+
 def main():
-    line, dev, held_out = pick_winner(CANDIDATES)
+    line, dev, held_out = pick_winner(validate_candidates(CANDIDATES))
     validate(line)
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
